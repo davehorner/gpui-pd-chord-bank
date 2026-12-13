@@ -103,7 +103,7 @@ all:
     {{python}} scripts/build.py all
 
 # Explicit independent build choices. config follows pd-app.json.
-# Example: just package windows help-vanilla-else media-none mcp-off
+# Example: just package windows default media-none mcp-off
 package target="web" help="config" media="config" mcp="config":
     {{python}} scripts/build.py {{target}} --help-profile {{help}} --media-profile {{media}} --mcp-profile {{mcp}}
 
@@ -113,5 +113,7 @@ sizes:
 size-audit target="web":
     {{python}} scripts/measure-packages.py --targets {{target}}
 
-help-pack help="help-else-cyclone":
-    {{python}} scripts/build.py help-pack --help-profile {{help}}
+
+# Build without help downloads or embedded help data. Default target is WASM.
+help-none target="web":
+    {{python}} scripts/build.py {{target}} --help-profile help-none

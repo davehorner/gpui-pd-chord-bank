@@ -24,7 +24,6 @@ jobs:
       PD_HELP_PROFILE: __HELP__
       PD_MEDIA_PROFILE: media-none
       PD_MCP_PROFILE: __MCP__
-      PD_ROOT: ${{ github.workspace }}/_pd-host
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,13 +37,6 @@ jobs:
           node-version: '22'
       - name: Validate version tag
         run: python scripts/release-files.py check
-      - uses: actions/checkout@v6
-        if: matrix.native
-        with:
-          repository: __HOST_REPOSITORY__
-          ref: __HOST_REF__
-          path: _pd-host
-          submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.native
         with:

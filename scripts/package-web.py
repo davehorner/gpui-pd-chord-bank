@@ -12,7 +12,7 @@ def package(root=ROOT):
     runtime = root / 'runtime'
     site = root / 'web-dist'
     required = ['web/engine/pd-engine.wasm', 'web/wasm/gpui_pd_bg.wasm',
-                'extra/rev3~.pd', 'runtime.json']
+                'extra/rev3~.pd', 'help-release.json', 'runtime.json']
     for name in required:
         if not (runtime / name).is_file():
             raise RuntimeError(f'Missing runtime/{name}; run just refresh-web-runtime first')
@@ -41,6 +41,7 @@ def package(root=ROOT):
     (site / 'library/manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     (site / 'library/assets.bin').write_bytes(data)
     (site / 'runtime.json').write_bytes((runtime / 'runtime.json').read_bytes())
+    (site / 'help-release.json').write_bytes((runtime / 'help-release.json').read_bytes())
     options=description(config,manifest['help_profile']);options['wasm_runtime_extensions']=provenance.get('extensions',[])
     (site/'build-options.json').write_text(json.dumps(options,indent=2)+'\n')
     (site / '.nojekyll').touch()

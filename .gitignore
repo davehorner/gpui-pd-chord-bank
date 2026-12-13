@@ -16,8 +16,9 @@ android/local.properties
 .mcp-runtime.json
 
 
-# Generated optional help packs; source files remain in the reviewed Pd checkout.
+# Obsolete local help caches are never published.
 help/
+help-packs/
 app/help.generated.js
 
 # Generated release staging
@@ -38,3 +39,7 @@ app/help.generated.js
 .env
 .env.*
 !.env.example
+
+# Published native shell installations and Cargo build cache.
+/.host/
+/target/

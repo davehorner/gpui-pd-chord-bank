@@ -10,7 +10,5 @@
   "release_visibility": "draft",
   "android_signing": "unsigned",
   "windows_signing": "unsigned",
-  "macos_signing": "unsigned",
-  "host_repository": "davehorner/gpui-pd",
-  "host_ref": ""
+  "macos_signing": "unsigned"
 }

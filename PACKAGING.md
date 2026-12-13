@@ -5,9 +5,9 @@ Build with explicit, independent choices:
 ```text
 just package TARGET HELP MEDIA MCP
 just package windows help-none media-none mcp-off
-just package web help-vanilla media-none mcp-off
-just package android-release help-vanilla-cyclone media-none mcp-off
-just package windows help-else media-gstreamer-bundled mcp-off
+just help-none
+just help-none android-release
+just package windows default media-gstreamer-bundled mcp-off
 ```
 
 Omit optional arguments or use `config` to follow `pd-app.json`. These commands
@@ -18,18 +18,18 @@ implements the portable recipes; no npm or JavaScript bundler is needed.
 
 ```json
 {
-  "help": {"vanilla": false, "else": false, "cyclone": false},
+  "help": true,
   "media": "media-none",
   "mcp": false,
   "engine_extensions": ["else"]
 }
 ```
 
-Each help flag is independent. One-build overrides are `help-none`,
-`help-vanilla`, `help-else`, `help-cyclone`, `help-vanilla-else`,
-`help-vanilla-cyclone`, `help-else-cyclone`, and `help-all`.
-The old unprefixed aliases remain accepted. `PD_HELP_PROFILE`,
-`PD_MEDIA_PROFILE` and `PD_MCP_PROFILE` also override config.
+Help is on by default and downloaded at runtime. `just help-none` builds the
+web app without help; `just help-none android` or `just help-none windows`
+selects another target. Set `"help": false` for a persistent app opt-out.
+Only `default` and `help-none` are accepted; per-library choices are removed.
+`PD_HELP_PROFILE`, `PD_MEDIA_PROFILE` and `PD_MCP_PROFILE` override config.
 
 | Media choice | What ships / what is required |
 | --- | --- |
@@ -79,31 +79,16 @@ Linux uses `./NAME run -d app` (NAME from pd-app.json); macOS executable/resourc
 `Contents/MacOS` and `Contents/Resources`. Android and iPhone wrap the WASM app.
 No Apple/Linux sizes or device validation are inferred from Windows.
 
-## Help sources
+## Help delivery
 
-Help and companions are copied byte-for-byte from the adjacent reviewed
-`gpui-pd` checkout (`PD_ROOT` overrides it). Vanilla retains its pinned support
-pack, including extra abstractions/audio. Only selected help metadata/search
-is included; no-help carries none. Upstream help remains unchanged.
-Menu/sidebar visibility still follows app config.
-
-For offline builds or Pages CI, generate a matching source pack:
-
-```text
-just help-pack help-else-cyclone
-```
-
-Include `help-packs/help-else-cyclone.zip` alongside the app. Schema-2 packs
-contain original assets, selected metadata/catalog and SHA-256 checksums.
-Regenerate old packs after updating the runtime/help schema. No downloads or
-source pack are needed for `help-none`. Packs are build inputs; their ZIP is
-not shipped as a second copy. `help/` and `app/help.generated.js` are ignored
-staging files. Run builds sequentially because they share staging.
-
-Custom native hosts omit `bundled-library` and embedded metadata/search using
-`--no-default-features`. Packaging cannot strip content from an arbitrary
-`PD_SHELL` executable. Windows packaging checks GStreamer DLL imports against
-the chosen media mode and rejects mismatches.
+The runtime downloads the named catalog and selected-on-open library ZIP from
+the pinned `davehorner/pd-help` release. Builds and downstream Pages never stage
+help patches, audio, ZIPs or metadata. Only the loader and pinned release records
+ship. Browsers cache verified bytes in IndexedDB; native hosts use their OS cache.
+No source-pack export, local corpus, or adjacent checkout is needed for help.
+The help-none opt-out performs no help download. Menu/sidebar visibility still
+follows app config. The corresponding gpui-pd Cargo opt-out is `help-none`.
+Custom native hosts use `--no-default-features` to omit bundled core examples.
 
 ## Measured sizes
 
@@ -111,16 +96,10 @@ Local Windows AMD64 release snapshots on 2026-12-13, **MiB** (1,048,576 bytes).
 Main matrix: `media-none`, `mcp-on`. Totals include workers, engine, application
 patch, selected help/metadata and license notices.
 
-| Help | Windows ZIP | Web directory | Web ZIP | Android APK | Android AAB |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| help-none | 15.67 | 15.80 | 5.97 | 15.80 | 6.00 |
-| help-vanilla | 17.13 | 19.32 | 7.22 | 19.31 | 7.26 |
-| help-else | 23.80 | 33.39 | 13.41 | 33.39 | 13.46 |
-| help-cyclone | 18.10 | 23.17 | 8.24 | 23.17 | 8.28 |
-| help-vanilla-else | 25.29 | 36.90 | 14.65 | 36.90 | 14.72 |
-| help-vanilla-cyclone | 19.58 | 26.68 | 9.49 | 26.68 | 9.54 |
-| help-else-cyclone | 26.25 | 40.76 | 15.68 | 40.75 | 15.74 |
-| help-all | 27.68 | 44.27 | 16.93 | 44.27 | 17.00 |
+The previous per-library size matrix included staged help and is obsolete.
+Help now adds zero embedded corpus bytes to every target; downloaded ZIPs and
+the catalog occupy runtime cache space instead. `PACKAGE-SIZES.json` retains
+only historical no-help measurements. Run `just size-audit` for current sizes.
 
 Android APK assets remain uncompressed for WASM/bin/JS/JSON/Pd; AAB is a
 compressed upload, not an installed/download size. Web ZIP is an actual archive;
@@ -141,7 +120,7 @@ unselected embedded metadata/search. The engine remains **1.22 MiB**.
 Native host: **38.50 MiB with MCP**, **36.82 MiB without**; the preceding host
 with embedded library was **64.56 MiB**. These are local build comparisons.
 
-Other available reductions: omit unused help sets, exclude unused patch samples
+Other available reductions: disable help downloads, exclude unused patch samples
 with config globs, disable MCP, and compile only required native DSP extensions.
 Packages already omit symbols/PDBs, development headers/import libraries, and
 unused full-SDK/video plugins. Further font/icon/runtime reductions need separate

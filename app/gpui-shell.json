@@ -5,8 +5,7 @@
   "capabilities": {
     "fs": {
       "read": [
-        "${pluginDir}/../patch",
-        "${pluginDir}/../help"
+        "${pluginDir}/../patch"
       ]
     }
   },

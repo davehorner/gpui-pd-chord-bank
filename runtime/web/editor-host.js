@@ -14,6 +14,7 @@ let wasm, context, node, pending, busy=false, engineLoaded=false, revision=0;
 let libraryPromise,libraryMounted=false,currentExample=null,patchDirectory='/patches',suppressSync=false;
 let extraLibraries=[];
 let embeddedLibraries=[];
+let helpLibrary=null;
 let outputGain,outputMuted=false,outputVolume=1,outputLevels={rms:[-100,-100],peak:[-100,-100]};
 export function setEditorMute(muted){outputMuted=muted;if(outputGain)outputGain.gain.value=muted?0:outputVolume;}
 export function setEditorVolume(value){outputVolume=Math.max(0,Math.min(1,value));if(outputGain)outputGain.gain.value=outputMuted?0:outputVolume;}
@@ -104,6 +105,7 @@ async function musicLibrary(){
       manifest.examples.push(...extra.examples);
       files.push(...extra.files.map(file=>({...file,bytes:bytes.subarray(file.offset,file.offset+file.length)})));
     }
+    if(helpLibrary){manifest.examples.push(...helpLibrary.examples);files.push(...helpLibrary.files);}
     return {manifest,files};
   })().catch(error=>{libraryPromise=null;throw error;});
   return libraryPromise;
@@ -117,7 +119,13 @@ async function openExample(id){
   dspRequested=true;
   try{
     log('Loading Pd example…');await initAudio();await context.suspend();
-    const library=await musicLibrary();const example=library.manifest.examples.find(example=>example.path===id||example.path.split('/').at(-1)===id||example.id===id);if(!example)throw new Error('Unknown music example');
+    let library=await musicLibrary();const example=library.manifest.examples.find(example=>example.path===id||example.path.split('/').at(-1)===id||example.id===id);if(!example)throw new Error('Unknown music example');
+    if(helpLibrary&&await helpLibrary.ensure(example)){
+      // The core/host assets are already resident. Merge the newly verified help
+      // files without fetching those assets again (including while offline).
+      library.files=[...new Map([...library.files,...helpLibrary.files].map(file=>[file.path,file])).values()];
+      libraryMounted=false;
+    }
     if(!libraryMounted){const mounted=waitFor('assets-ready');node.port.postMessage({type:'assets',files:restorePresets(library.files)});await mounted;libraryMounted=true;}
     const file=library.files.find(file=>file.path==='/pd/'+example.path);if(!file)throw new Error('Example source is unavailable');
     patchDirectory='/pd/'+example.path.slice(0,example.path.lastIndexOf('/'));currentExample=example;
@@ -217,7 +225,7 @@ globalThis.pdHost={
     }catch(e){log(`Audio error: ${e.message??e}`);}finally{busy=false;}})();
   }
 };
-export function attachEditor(api,{libraries=[],embedded=[],mcpEnabled=true}={}) {
+export function attachEditor(api,{libraries=[],embedded=[],help=null,mcpEnabled=true}={}) {
   wasm=api;
   mcpAllowed=mcpEnabled;
   mcpBridge?.disconnect();mcpBridge=mcpAllowed?connectMcpFromLocation(mcpCommand):null;
@@ -225,7 +233,7 @@ export function attachEditor(api,{libraries=[],embedded=[],mcpEnabled=true}={}) 
   // Browsers may suspend automatic startup until the first user gesture.
   for(const type of ['pointerdown','keydown'])document.addEventListener(type,resumeAudio,{capture:true});
   extraLibraries=libraries.map(base=>new URL(base,document.baseURI));
-  embeddedLibraries=embedded;
+  embeddedLibraries=embedded;helpLibrary=help;
   const command=(name,arg='')=>wasm.editor_command(name,arg);
   const canvasClipboard=()=>wasm.editor_canvas_focused()&&command('editing')==='true';
   for(const type of ['copy','cut','paste'])document.addEventListener(type,event=>{

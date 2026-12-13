@@ -24,7 +24,7 @@ def web_size(root,name,config):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--targets',nargs='+',choices=['web','android','native'],default=['web'])
-    p.add_argument('--help-profiles','--profiles',nargs='+',default=['help-none','help-vanilla','help-else','help-cyclone','help-vanilla-else','help-vanilla-cyclone','help-else-cyclone','help-all'])
+    p.add_argument('--help-profiles','--profiles',nargs='+',default=['default','help-none'])
     p.add_argument('--media-profile',choices=MEDIA,default='media-none')
     p.add_argument('--mcp-profile',choices=['config',*MCP],default='config')
     p.add_argument('--append',action='store_true')

@@ -12,7 +12,7 @@ import sys
 import tarfile
 import zipfile
 from library import library, prepare
-from help_profiles import profile, stage, report, PROFILES, export_pack, canonical
+from help_profiles import profile, report, PROFILES, canonical
 from build_options import load_config, suffix, MEDIA, MCP, require_web, mcp_profile, description, app_slug
 from media_bundle import configure_sdk, bundle_windows, gst_imports
 
@@ -58,15 +58,24 @@ def host(build=False):
     if os.environ.get('PD_SHELL'):
         return Path(tool('pd-shell', os.environ['PD_SHELL']))
     configure_sdk(config,SYSTEM)
-    binary = target_dir() / 'release' / ('gpui-pd-shell' + EXE)
-    if build or not binary.is_file() or (PD / 'Cargo.toml').is_file():
-        if not (PD / 'Cargo.toml').is_file():
-            raise RuntimeError('Set PD_SHELL to a compatible Pd-enabled host, or PD_ROOT to a gpui-pd checkout')
-        extensions=config.get('engine_extensions',['else'])
-        if any(e not in ['else','cyclone'] for e in extensions): raise RuntimeError('engine_extensions accepts else/cyclone')
-        features = 'shell-bindings' + ''.join(',ext-'+e for e in extensions) + (',mcp' if enabled or (os.environ.get('GPUI_PD_MCP_PORT') and os.environ.get('PD_MCP_PROFILE')!='mcp-off') else '')
-        if config['media']!='media-none':features+=',media-gstreamer'
-        run('cargo', 'build', '--locked', '--release', '--no-default-features', '--features', features, '--bin', 'gpui-pd-shell')
+    version=(ROOT/'gpui-pd-version.txt').read_text(encoding='utf-8').strip()
+    import re,hashlib
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version):
+        raise RuntimeError('gpui-pd-version.txt must pin a stable crates.io version')
+    extensions=config.get('engine_extensions',['else'])
+    if any(e not in ['else','cyclone'] for e in extensions):raise RuntimeError('engine_extensions accepts else/cyclone')
+    features='shell-bindings'+''.join(',ext-'+e for e in extensions)
+    if enabled or (os.environ.get('GPUI_PD_MCP_PORT') and os.environ.get('PD_MCP_PROFILE')!='mcp-off'):features+=',mcp'
+    if config['media']!='media-none':features+=',media-gstreamer'
+    if profile(config)=='help-none':features+=',help-none'
+    fingerprint=hashlib.sha256(features.encode()).hexdigest()[:12]
+    installation=ROOT/'.host'/version/fingerprint
+    binary=installation/'bin'/('gpui-pd-shell'+EXE)
+    if not binary.is_file():
+        target=Path(os.environ.get('CARGO_TARGET_DIR',ROOT/'target/published-host'))
+        run('cargo','install','gpui-pd','--version','='+version,'--locked','--force',
+            '--no-default-features','--features',features,'--bin','gpui-pd-shell',
+            '--root',installation,'--target-dir',target)
     return binary
 
 
@@ -138,13 +147,6 @@ def native(output):
             destination = resources / 'patch' / patch
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / 'patch' / patch, destination)
-        (resources/'help').mkdir(exist_ok=True)
-        help_name, help_files, _ = stage(ROOT, config)
-        for file in help_files:
-            relative = Path(file['source']).relative_to('../help')
-            destination = resources/'help'/relative
-            destination.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copy2(ROOT/'app'/file['source'],destination)
         (resources/'build-options.json').write_text(json.dumps(description(config,profile(config)),indent=2)+'\n')
         # Preserve the project's capability root (app/../patch), including companions.
         notices = resources / 'licenses'
@@ -190,12 +192,13 @@ def refresh_web_runtime():
     runtime = ROOT / 'runtime'
     shutil.copytree(site / 'web/engine', runtime / 'web/engine', dirs_exist_ok=True)
     shutil.copytree(site / 'web/wasm', runtime / 'web/wasm', dirs_exist_ok=True)
-    for name in ['editor-host.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
+    for name in ['editor-host.js', 'help-library.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
         shutil.copy2(PD / 'web' / name, runtime / 'web' / name)
     shutil.copy2(PD / 'crates/pd-runtime/web/live-engine.js', runtime / 'web/live-engine.js')
     shutil.copytree(PD / 'public/licenses', runtime / 'licenses', dirs_exist_ok=True)
     (runtime / 'extra').mkdir(exist_ok=True)
     shutil.copy2(PD / 'crates/pd-engine-sys/vendor/pure-data/extra/rev3~.pd', runtime / 'extra/rev3~.pd')
+    shutil.copy2(PD / 'help-release.json', runtime / 'help-release.json')
     snapshot_runtime()
     web()
 
@@ -206,7 +209,7 @@ def snapshot_runtime():
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PD, text=True).strip()
     dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=PD, text=True).strip())
     info = dict(source='https://github.com/davehorner/gpui-pd', revision=revision,
-                working_tree_modified=dirty, extensions=['vanilla', 'else/keyboard'],
+                working_tree_modified=dirty, published_version=(ROOT/'gpui-pd-version.txt').read_text().strip(), extensions=['vanilla', 'else/keyboard'],
                 limitations=['writesf~ recording disabled in browser'],
                 files={p.relative_to(runtime).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in sorted(runtime.rglob('*')) if p.is_file() and p.name != 'runtime.json'})
@@ -287,18 +290,16 @@ def main():
     parser.add_argument('command', choices=['dev', 'run', 'check', 'types', 'host',
                         'native', 'windows', 'macos', 'linux', 'web', 'wasm', 'iphone-web', 'test-web',
                         'serve', 'all', 'doctor', 'ios-simulator', 'ios-device',
-                        'help-pack', 'sizes', 'prepare', 'refresh-web-runtime', 'android', 'android-release', 'android-install', 'mcp-info'])
+                        'sizes', 'prepare', 'refresh-web-runtime', 'android', 'android-release', 'android-install', 'mcp-info'])
     parser.add_argument('--port', type=int, default=0)
-    parser.add_argument('--help-profile', default='config', help='config or help-none/help-vanilla/help-else/help-cyclone and combinations')
+    parser.add_argument('--help-profile', default='config', help='config, default, or help-none (disable runtime help)')
     parser.add_argument('--media-profile',choices=['config',*MEDIA],default='config')
     parser.add_argument('--mcp-profile',choices=['config',*MCP],default='config')
     args = parser.parse_args()
     if args.help_profile!='config': os.environ['PD_HELP_PROFILE']=canonical(args.help_profile)
     if args.media_profile!='config':os.environ['PD_MEDIA_PROFILE']=args.media_profile
     if args.mcp_profile!='config':os.environ['PD_MCP_PROFILE']=args.mcp_profile
-    if args.command == 'help-pack':
-        print(export_pack(ROOT,load_config(ROOT)))
-    elif args.command == 'sizes':
+    if args.command == 'sizes':
         rows=report(ROOT,load_config(ROOT))
         destination=ROOT/'dist/help-sizes.json';destination.parent.mkdir(exist_ok=True)
         destination.write_text(json.dumps(rows,indent=2)+'\n')

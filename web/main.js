@@ -1,4 +1,5 @@
 import {attachEditor,openEditorExample} from './editor-host.js';
+import {createHelpLibrary} from './help-library.js';
 const boot=document.getElementById('boot');
 try {
   if(!isSecureContext)throw new Error('Use HTTPS (or localhost) for WebGPU and audio.');
@@ -8,7 +9,7 @@ try {
   const manifest=await response.json(), example=manifest.examples[0];
   document.title=example.title;
   const url=new URL(location.href);url.searchParams.set('example',example.path.split('/').pop());history.replaceState(history.state,'',url);
-  const wasm=await import('./wasm/gpui_pd.js');await wasm.default();wasm.configure_library(JSON.stringify(manifest.examples),manifest.help_metadata);attachEditor(wasm,{mcpEnabled:manifest.mcp_enabled!==false});wasm.run();
+  const wasm=await import('./wasm/gpui_pd.js');await wasm.default();const release=await (await fetch(new URL('../help-release.json',import.meta.url))).json();const help=await createHelpLibrary({enabled:manifest.help_enabled!==false,release,onMetadata:metadata=>wasm.editor_command('help-metadata',JSON.stringify(metadata))});wasm.configure_library(JSON.stringify([...manifest.examples,...help.examples]),JSON.stringify(help.metadata));attachEditor(wasm,{help,mcpEnabled:manifest.mcp_enabled!==false});wasm.run();
   const deadline=performance.now()+20000;
   while(true){try{wasm.editor_command('chrome',JSON.stringify({menu_visible:manifest.menu_visible??false,sidebar_visible:manifest.sidebar_visible??false}));break;}catch(error){if(performance.now()>deadline)throw error;await new Promise(r=>setTimeout(r,30));}}
   await openEditorExample(example.id);

@@ -25,10 +25,9 @@ Unattended example:
 python scripts/github-pages.py --non-interactive --releases tags --release-targets web,android --release-visibility draft --android-signing signed
 ```
 
-Native desktop selections additionally require `--host-repository OWNER/REPO`
-and `--host-ref COMMIT_SHA`, a published compatible gpui-pd commit pinned to
-40 hex characters. The wizard asks for these when needed. CI cannot fetch local
-uncommitted changes. Web/mobile use the committed runtime without this checkout.
+Native desktop jobs install the crates.io version in `gpui-pd-version.txt`.
+No host source checkout or commit-SHA setting is needed. Web/mobile use the
+committed runtime.
 Selecting all targets does not prove all platforms work: native Linux/macOS and
 Apple wrapper CI still need remote/platform validation. These are generated
 build jobs, not claimed completed cross-platform builds.
@@ -85,7 +84,7 @@ signing mode and verification; release aggregation rejects mismatched settings.
 Select them in `just pub-github-page`, or provide flags:
 
 ```text
-python scripts/github-pages.py --non-interactive --releases tags --release-targets windows,macos --windows-signing signed --macos-signing notarized --host-ref YOUR_PUBLISHED_40_CHARACTER_COMMIT_SHA
+python scripts/github-pages.py --non-interactive --releases tags --release-targets windows,macos --windows-signing signed --macos-signing notarized
 ```
 
 ### Windows Authenticode secrets
@@ -190,3 +189,7 @@ redaction, descriptive names, checksum tampering and required Sigstore bundles.
 Real Authenticode, Developer ID, notarization and OIDC signing have **not** been
 performed with these tests: they require valid credentials and the corresponding
 CI/platform services. Validate a draft release on those runners before publishing.
+
+Native jobs install the registry version pinned in `gpui-pd-version.txt`; they
+do not check out a gpui-pd host source tree. The WASM runtime provenance is
+recorded in `runtime/runtime.json`.

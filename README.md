@@ -72,29 +72,13 @@ just serve               # preview on a random localhost port
 just native              # release package for this OS
 ```
 
-Desktop recipes need a compatible **gpui-pd-shell**, rather than stock
-gpui-shell. Set `PD_SHELL` to an existing host, or place the gpui-pd checkout
-beside this project (override with `PD_ROOT`). The latter builds the host once
-with Rust and the platform's native build prerequisites. JavaScript hot reload
-does not rebuild Rust. Restart `just dev` after changing the patch file list.
-Generated `app/patches.generated.js` comes from the config/folder; don't edit it.
-
-| Recipe | Output | Build machine |
-| --- | --- | --- |
-| `just windows` | portable ZIP under `dist/` | Windows |
-| `just macos` | ZIP containing a `.app` | macOS |
-| `just linux` | portable `.tar.gz` | Linux |
-| `just web` / `just wasm` / `just iphone-web` | static `web-dist/` | Windows, macOS, Linux |
-| `just android` | installable debug APK | Windows, macOS, Linux + Android SDK/Java |
-| `just android-release` | unsigned APK and App Bundle | Windows, macOS, Linux + Android SDK/Java |
-| `just ios-simulator` | unsigned simulator `.app` | macOS + Xcode 26 + XcodeGen |
-| `just ios-device` | unsigned device `.app` | macOS + Xcode 26 + XcodeGen |
-| `just all` | current OS's native package and static web build | current OS |
-
-Native desktop packages include the custom host and companions. Native builds
-run on the target OS; these recipes do not cross-compile desktop executables.
-Signing/notarization and iPhone provisioning remain separate release steps.
-Android builds bundle the same WASM runtime in a native WebView container; see [ANDROID.md](ANDROID.md).
+Desktop recipes install **gpui-pd-shell from crates.io**, pinned by
+`gpui-pd-version.txt`. Rust 1.100 and the platform GPUI build prerequisites are
+needed for the first installation. No adjacent gpui-pd checkout is required.
+Installations are cached under `.host/` by version and feature selection.
+`PD_SHELL` may override the host for local development. `PD_ROOT` is only needed
+when deliberately rebuilding the prebuilt WASM runtime with
+`just refresh-web-runtime`; normal web builds use the committed runtime.
 
 ## GitHub Pages
 
@@ -102,8 +86,8 @@ The current repository configuration uses **artifact-only** CI because GitHub
 Pages is unavailable for this private repository on the current plan. Actions
 still tests and builds the complete static site; download `patch-app-web` from
 a successful run. Once Pages is available, rerun the wizard and select automatic
-or manual deployment. Native release jobs additionally need a compatible
-published gpui-pd host commit; web/mobile builds use the committed runtime.
+or manual deployment. Native release jobs install the crates.io version pinned
+in `gpui-pd-version.txt`; web/mobile builds use the committed runtime.
 
 Run the Python setup wizard in your terminal:
 
@@ -111,15 +95,16 @@ Run the Python setup wizard in your terminal:
 just pub-github-page
 ```
 
-It asks which help libraries to ship, whether to enable browser MCP, which
+It asks whether to enable runtime help, whether to enable browser MCP, which
 branch can deploy, and whether to deploy automatically, deploy only from
 **Run workflow**, or just build a downloadable site artifact. Pages always uses
 `media-none`: GStreamer is native-only. It reuses the committed optimized WASM
 runtime and runs the real Pd engine smoke test.
 
 Choices are saved in `pages-build.json` and written as explicit workflow build
-flags, without changing `pd-app.json`. Optional help creates or validates a
-matching offline `help-packs/help-*.zip`; commit that pack for clean CI builds.
+flags, without changing `pd-app.json`. Help is downloaded at runtime; no help
+files or source packs are staged in builds or Pages. Use `just help-none` to
+build without help, or `just help-none android` for another target.
 MCP defaults off for a published site. Existing custom workflows are preserved;
 rerunning the wizard can update a workflow it previously generated.
 
@@ -127,12 +112,12 @@ For scripts/CI, skip questions and provide flags:
 
 ```text
 python scripts/github-pages.py --non-interactive --help-profile help-none --mcp-profile mcp-off --deployment automatic
-python scripts/github-pages.py --non-interactive --help-profile help-vanilla --deployment manual --branch main
+python scripts/github-pages.py --non-interactive --help-profile default --deployment manual --branch main
 python scripts/github-pages.py --non-interactive --deployment artifact
 ```
 
 Without a terminal, saved settings (or safe defaults) are used automatically;
-`--interactive` forces questions. Defaults are no help, MCP off, and automatic
+`--interactive` forces questions. Defaults are runtime help on, MCP off, and automatic
 deployment from the repository's default branch. No commands publish immediately.
 
 This writes `.github/workflows/pages.yml` from the checked-in template. Review

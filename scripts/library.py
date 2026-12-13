@@ -3,7 +3,7 @@ from pathlib import Path
 import fnmatch
 import hashlib
 import json
-from help_profiles import stage
+from help_profiles import profile
 from build_options import load_config, mcp_profile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,17 +45,9 @@ def library(root=ROOT):
         if config['onload'] not in paths:
             raise RuntimeError('onload must name a file inside patch/')
         manifest['onload_source'] = (folder / config['onload']).read_text(encoding='utf-8')
-    help_name, help_files, help_examples = stage(root, config)
-    for f in help_files:
-        if f['path']=='_help/metadata.json':
-            manifest['help_metadata']=(root/'app'/f['source']).read_text(encoding='ascii')
-            continue
-        content = (root / 'app' / f['source']).read_bytes()
-        manifest['files'].append(dict(path='/pd/'+f['path'], offset=len(data), length=len(content), sha256=f['sha256']))
-        data.extend(content)
-    if len(data)>32*1024*1024: raise RuntimeError('Patch plus help assets exceed 32 MiB; choose a smaller help profile')
-    manifest['examples'].extend(help_examples)
+    help_name = profile(config)
     manifest['help_profile'] = help_name
+    manifest['help_enabled'] = help_name != 'help-none'
     manifest['mcp_enabled']=mcp_profile(config)=='mcp-on'
     return config, paths, manifest, bytes(data)
 
@@ -66,10 +58,7 @@ def prepare(root=ROOT):
     text += 'export const config = ' + json.dumps(config) + ';\n'
     text += 'export const patchFiles = ' + json.dumps(paths) + ';\n'
     (root / 'app/patches.generated.js').write_text(text, encoding='utf-8')
-    name, files, examples = stage(root, config)
-    (root/'app/help.generated.js').write_text('export const helpProfile = '+json.dumps(name)+';\nexport const helpFiles = '+json.dumps([f for f in files if f['path']!='_help/metadata.json'])+';\nexport const helpExamples = '+json.dumps(examples)+';\n',encoding='utf-8')
-    metadata=next((f['source'] for f in files if f['path']=='_help/metadata.json'),None)
-    with (root/'app/help.generated.js').open('a',encoding='utf-8') as stream:stream.write('export const helpMetadataFile = '+json.dumps(metadata)+';\n')
+    (root/'app/help.generated.js').write_text('export const helpEnabled = '+json.dumps(profile(config)!='help-none')+';\n',encoding='utf-8')
     path = root / 'app/gpui-shell.json'
     manifest = json.loads(path.read_text(encoding='utf-8'))
     for key in ['id', 'name', 'version']:

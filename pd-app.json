@@ -13,11 +13,7 @@
   "sidebar_visible": false,
   "canvas_view": "home",
   "onload": "chord-automation.js",
-  "help": {
-    "vanilla": false,
-    "else": false,
-    "cyclone": false
-  },
+  "help": true,
   "engine_extensions": [
     "else"
   ],

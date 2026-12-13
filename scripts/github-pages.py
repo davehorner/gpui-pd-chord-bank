@@ -9,7 +9,7 @@ import json
 import re
 import subprocess
 import sys
-from help_profiles import PROFILES, canonical, export_pack
+from help_profiles import PROFILES, canonical
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -20,9 +20,8 @@ def command(*args, capture=False, check=True):
 
 
 RELEASE_TARGETS = ('web', 'windows', 'macos', 'linux', 'android', 'ios-simulator', 'ios-device')
-DEFAULTS = dict(help_profile='help-none', mcp_profile='mcp-off', deployment='automatic', branch='',
-                releases='off', release_targets=['web'], release_visibility='draft', android_signing='unsigned', windows_signing='unsigned', macos_signing='unsigned',
-                host_repository='davehorner/gpui-pd', host_ref='')
+DEFAULTS = dict(help_profile='default', mcp_profile='mcp-off', deployment='automatic', branch='',
+                releases='off', release_targets=['web'], release_visibility='draft', android_signing='unsigned', windows_signing='unsigned', macos_signing='unsigned')
 SETTINGS = 'pages-build.json'
 
 
@@ -50,7 +49,6 @@ def render_release(options):
     matrix = [dict(target=t, runner=runners[t], native=t in ('windows','macos','linux')) for t in options['release_targets']]
     values = {'__PUSH__': "  push:\n    tags: ['v*']\n" if options['releases'] == 'tags' else '',
               '__MATRIX__': json.dumps(matrix), '__HELP__': options['help_profile'], '__MCP__': options['mcp_profile'],
-              '__HOST_REPOSITORY__': options['host_repository'], '__HOST_REF__': options['host_ref'] or 'main',
               '__VISIBILITY__': options['release_visibility']}
     signing_env = {}
     modes = {'android':options['android_signing'], 'windows':options['windows_signing'], 'macos':options['macos_signing']}
@@ -80,10 +78,7 @@ def validate(options):
     if options['android_signing'] not in ('unsigned','signed'): raise RuntimeError('Invalid Android signing mode')
     if options['windows_signing'] not in ('unsigned','signed'): raise RuntimeError('Invalid Windows signing mode')
     if options['macos_signing'] not in ('unsigned','signed','notarized'): raise RuntimeError('Invalid macOS signing mode')
-    if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', options['host_repository']): raise RuntimeError('Host repository must be OWNER/NAME')
-    if options['host_ref'] and not re.fullmatch(r'[0-9a-fA-F]{40}', options['host_ref']): raise RuntimeError('Native host source must be pinned to a published 40-character commit SHA')
-    if options['releases'] != 'off' and any(t in ('windows','macos','linux') for t in options['release_targets']) and not options['host_ref']:
-        raise RuntimeError('Native release targets require --host-ref with a compatible published gpui-pd commit SHA')
+    options.pop('host_repository',None);options.pop('host_ref',None)
     branch = options['branch']
     if branch and (not re.fullmatch(r'[A-Za-z0-9_/-]+(?:[.][A-Za-z0-9_/-]+)*', branch) or '..' in branch or branch.endswith('/') or '//' in branch):
         raise RuntimeError('Use a simple branch name (letters, numbers, /, _, - or .)')
@@ -127,8 +122,8 @@ def choose(prompt, values, default):
 def questionnaire(options):
     print('GitHub Pages builds use the committed optimized WASM runtime; no npm/Rust build.')
     print('GStreamer is native-only, so Pages always uses media-none.')
-    print('Help adds documentation and samples, not missing DSP implementations; help-all adds about 28 MiB unpacked.')
-    options['help_profile'] = choose('Help to include:', list(PROFILES), options['help_profile'])
+    print('Help downloads at runtime; nothing is staged or added to release packages. Choose help-none to disable it.')
+    options['help_profile'] = choose('Help:', list(PROFILES), options['help_profile'])
     options['mcp_profile'] = choose('Allow browser MCP control?', ['mcp-off', 'mcp-on'], options['mcp_profile'])
     print('automatic: deploy default/selected branch pushes; manual: deploy only Run workflow; artifact: build/download only.')
     options['deployment'] = choose('Deployment:', ['automatic', 'manual', 'artifact'], options['deployment'])
@@ -153,9 +148,7 @@ def questionnaire(options):
         if 'macos' in targets:
             options['macos_signing'] = choose('macOS Developer ID (notarized also submits to Apple and staples the ticket):', ['unsigned','signed','notarized'], options['macos_signing'])
         if any(t in ('windows','macos','linux') for t in targets):
-            print('Native CI needs a published gpui-pd source commit with the required shell features. Local/unpushed changes cannot be fetched by CI.')
-            options['host_repository'] = input('Host repository [' + options['host_repository'] + ']: ').strip() or options['host_repository']
-            options['host_ref'] = input('Published host commit SHA [' + options['host_ref'] + ']: ').strip() or options['host_ref']
+            print('Native CI installs the crates.io version pinned in gpui-pd-version.txt.')
     return validate(options)
 
 
@@ -212,8 +205,6 @@ def main():
     parser.add_argument('--android-signing', choices=['unsigned','signed'])
     parser.add_argument('--windows-signing', choices=['unsigned','signed'])
     parser.add_argument('--macos-signing', choices=['unsigned','signed','notarized'])
-    parser.add_argument('--host-repository')
-    parser.add_argument('--host-ref')
     args = parser.parse_args()
     settings = ROOT / SETTINGS
     options = validate(json.loads(settings.read_text()) if settings.exists() else DEFAULTS)
@@ -233,24 +224,10 @@ def main():
     if create and not repo: raise RuntimeError('Provide OWNER/REPO when create=true')
     if repo and options['deployment'] == 'artifact': raise RuntimeError('Artifact-only builds do not configure GitHub Pages; omit --repo')
     print('Build settings:', json.dumps(options))
-    # Optional help must be available on clean CI, without an adjacent checkout.
-    if options['help_profile'] != 'help-none':
-        import os
-        previous = os.environ.pop('PD_HELP_PROFILE', None)
-        try:
-            config = json.loads((ROOT / 'pd-app.json').read_text(encoding='utf-8'))
-            config['help'] = options['help_profile']
-            pack = ROOT / 'help-packs' / (options['help_profile'] + '.zip')
-            if pack.exists():
-                from help_profiles import collect
-                collect(ROOT, config)  # Validate existing offline pack and its hashes.
-            else:
-                print('Creating CI help source pack:', export_pack(ROOT, config))
-        finally:
-            if previous is not None: os.environ['PD_HELP_PROFILE'] = previous
+    # Help is downloaded by the runtime, never staged for CI.
     generate(options)
     if repo: setup(repo, create)
-    else: print('Local generation only. Review and commit the workflow, pages-build.json and matching help pack; push explicitly when ready.')
+    else: print('Local generation only. Review and commit the workflow, pages-build.json; push explicitly when ready.')
 
 
 if __name__ == '__main__':

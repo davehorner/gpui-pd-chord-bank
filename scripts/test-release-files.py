@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotIn('  push:',source)
         self.assertNotIn('secrets.ANDROID_KEYSTORE_BASE64',source)
         self.assertEqual(pages.render_release(pages.DEFAULTS),'')
-        with self.assertRaises(RuntimeError):pages.validate(dict(releases='tags',release_targets=['windows']))
+        self.assertEqual(pages.validate(dict(releases='tags',release_targets=['windows']))['release_targets'],['windows'])
 
     def test_wizard_offers_all_targets(self):
         responses=['1','1','1','','3','all','1','1','1','1','','a'*40]
@@ -33,7 +33,7 @@ class ReleaseTests(unittest.TestCase):
             selected=pages.questionnaire(dict(pages.DEFAULTS))
         self.assertEqual(selected['release_targets'],list(pages.RELEASE_TARGETS))
         self.assertEqual(selected['releases'],'manual')
-        self.assertEqual(selected['host_ref'],'a'*40)
+        self.assertNotIn('host_ref',selected)
 
     def test_release_tag_and_source_commit_must_agree(self):
         with tempfile.TemporaryDirectory() as d,patch.object(release,'ROOT',Path(d)):
