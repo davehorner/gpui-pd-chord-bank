@@ -222,3 +222,13 @@ extended names, SHA-256 inventories and verified Sigstore signature bundles.
 The wizard offers Windows Authenticode, macOS Developer ID signing with optional
 notarization, and Android keystore signing. iOS remains OS-unsigned.
 See [release setup and signing](RELEASES.md).
+
+## Credits
+
+### Mike Moreno DSP
+
+Thanks to **Mike Moreno DSP** (`mikemorenodsp`) for sharing these original Pure
+Data patch files on Discord in `#share-your-work`:
+
+- [01-chord-bank.pd](patch/01-chord-bank.pd) — the chord-bank patch.
+- [pad.pd](patch/pad.pd) — its companion synth voice.
