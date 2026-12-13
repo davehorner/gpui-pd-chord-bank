@@ -1,0 +1,117 @@
+name: Release patch app
+on:
+__PUSH__  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag matching pd-app.json, e.g. v0.1.0
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: __MATRIX__
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      PD_HELP_PROFILE: __HELP__
+      PD_MEDIA_PROFILE: media-none
+      PD_MCP_PROFILE: __MCP__
+      PD_ROOT: ${{ github.workspace }}/_pd-host
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validate version tag
+        run: python scripts/release-files.py check
+      - uses: actions/checkout@v6
+        if: matrix.native
+        with:
+          repository: __HOST_REPOSITORY__
+          ref: __HOST_REF__
+          path: _pd-host
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.native
+        with:
+          toolchain: '1.100.0'
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: matrix.target == 'windows'
+      - name: Install Linux native dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake clang libclang-dev pkg-config libfontconfig1-dev libfreetype6-dev libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev libxcb-xinput-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libwebkit2gtk-4.1-dev libssl-dev libzstd-dev libasound2-dev libvulkan-dev
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        if: matrix.target == 'android'
+      - name: Install Android SDK
+        if: matrix.target == 'android'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install XcodeGen
+        if: startsWith(matrix.target, 'ios-')
+        run: brew install xcodegen
+      - name: Build selected output
+        run: python scripts/release-files.py build --target ${{ matrix.target }}
+      - name: Package extended artifact names
+        run: python scripts/release-files.py package --target ${{ matrix.target }}
+__SIGNING_ENV__      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: release-files/
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RELEASE_VISIBILITY: __VISIBILITY__
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-files/
+          merge-multiple: true
+      - name: Generate checksums and release manifest
+        run: python scripts/release-files.py inventory
+      - uses: sigstore/cosign-installer@v4.1.0
+      - name: Sign and verify every download with GitHub OIDC
+        run: python scripts/release-files.py sign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-files
+          path: release-files/
+          if-no-files-found: error
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release-files.py publish

@@ -1,0 +1,16 @@
+{
+  "help_profile": "help-none",
+  "mcp_profile": "mcp-off",
+  "deployment": "automatic",
+  "branch": "",
+  "releases": "off",
+  "release_targets": [
+    "web"
+  ],
+  "release_visibility": "draft",
+  "android_signing": "unsigned",
+  "windows_signing": "unsigned",
+  "macos_signing": "unsigned",
+  "host_repository": "davehorner/gpui-pd",
+  "host_ref": ""
+}

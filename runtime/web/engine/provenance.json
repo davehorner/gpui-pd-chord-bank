@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/pure-data/pure-data",
+  "revision": "35d40769d4d6130c017c6fddc93ed74c8dabf0f6",
+  "compiler": "Emscripten 7.0.4",
+  "optimization": "-O3 -flto",
+  "npm": false,
+  "debug": false,
+  "compatibility": [
+    "m_obj.c: register existing _inlet_wrong adapter for typed inlet errors"
+  ],
+  "extensions": [
+    {
+      "name": "else/keyboard",
+      "source": "Classes/Source/keyboard.c",
+      "sha256": "a909a5bfcd18cf7fc3e1beff091a4bb8e5c22b2ae3758696f9df61ef57ef8b5c",
+      "license": "WTFPL"
+    }
+  ],
+  "limitations": [
+    "writesf~ recording disabled; safe construction and cleanup in a threadless browser prototype"
+  ]
+}

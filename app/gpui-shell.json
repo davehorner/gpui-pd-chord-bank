@@ -1,0 +1,14 @@
+{
+  "id": "org.davehorner.pd-chord-bank",
+  "name": "gpui-pd-shell-chord-bank",
+  "entry": "main.js",
+  "capabilities": {
+    "fs": {
+      "read": [
+        "${pluginDir}/../patch",
+        "${pluginDir}/../help"
+      ]
+    }
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,40 @@
+web-dist/
+dist/
+__pycache__/
+
+ios/PatchApp.xcodeproj/
+ios/Generated/
+
+*.dcm
+*.dicom
+
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+.mcp-runtime.json
+
+
+# Generated optional help packs; source files remain in the reviewed Pd checkout.
+help/
+app/help.generated.js
+
+# Generated release staging
+/release-files/
+/release-notes.generated.md
+
+# Local signing credentials (keep these outside app/ and patch/)
+*.pfx
+*.p12
+*.keystore
+*.jks
+*.keychain*
+*.pfx.base64
+*.p12.base64
+*.keystore.base64
+
+# Local environment secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,34 @@
+name: PatchApp
+options:
+  bundleIdPrefix: org.davehorner
+  deploymentTarget:
+    iOS: '26.0'
+targets:
+  PatchApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: ../web-dist
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+        CURRENT_PROJECT_VERSION: '1'
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    info:
+      path: Generated/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    scheme:
+      gatherCoverageData: false

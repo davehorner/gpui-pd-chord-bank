@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar -text
+*.wasm -text
+# Preserve runtime integrity hashes and original Pd patch bytes on every OS.
+runtime/** -text -whitespace
+patch/** -text -whitespace
+app/gpui-kit.d.ts -whitespace
