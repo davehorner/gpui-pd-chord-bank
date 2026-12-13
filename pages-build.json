@@ -1,7 +1,7 @@
 {
   "help_profile": "help-none",
   "mcp_profile": "mcp-off",
-  "deployment": "automatic",
+  "deployment": "artifact",
   "branch": "",
   "releases": "off",
   "release_targets": [

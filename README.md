@@ -98,6 +98,13 @@ Android builds bundle the same WASM runtime in a native WebView container; see [
 
 ## GitHub Pages
 
+The current repository configuration uses **artifact-only** CI because GitHub
+Pages is unavailable for this private repository on the current plan. Actions
+still tests and builds the complete static site; download `patch-app-web` from
+a successful run. Once Pages is available, rerun the wizard and select automatic
+or manual deployment. Native release jobs additionally need a compatible
+published gpui-pd host commit; web/mobile builds use the committed runtime.
+
 Run the Python setup wizard in your terminal:
 
 ```text
