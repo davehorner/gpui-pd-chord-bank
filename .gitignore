@@ -50,3 +50,6 @@ app/help.generated.js
 /dist/
 
 app/patches.generated.js
+
+# Local development and verification logs.
+/target-*.log

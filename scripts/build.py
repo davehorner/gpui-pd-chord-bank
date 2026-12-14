@@ -205,7 +205,7 @@ def refresh_web_runtime():
     runtime = ROOT / 'runtime'
     shutil.copytree(site / 'web/engine', runtime / 'web/engine', dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.rsp'))
     shutil.copytree(site / 'web/wasm', runtime / 'web/wasm', dirs_exist_ok=True)
-    for name in ['editor-host.js', 'screenshot.js', 'help-library.js', 'download-status.js', 'startup.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
+    for name in ['editor-host.js', 'user-pointer.js', 'fullscreen.js', 'screenshot.js', 'help-library.js', 'download-status.js', 'startup.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
         shutil.copy2(PD / 'web' / name, runtime / 'web' / name)
     shutil.copy2(PD / 'crates/pd-runtime/web/live-engine.js', runtime / 'web/live-engine.js')
     shutil.copytree(PD / 'public/licenses', runtime / 'licenses', dirs_exist_ok=True)

@@ -1,8 +1,8 @@
 // Run this in the JavaScript console to install the nearby automation button.
 // The handler is stored in the patch's editable text buffer.
 const handler = `
-const node = pd.current().nodes.find(n => n.kind === 'obj' && n.text.startsWith('list store ') && n.text.includes(' - '));
-if (!node) throw new Error('Chord progression list store not found');
+const index = pd.current().nodes.findIndex(n => n.kind === 'obj' && n.text.startsWith('list store ') && n.text.includes(' - '));
+if (index < 0) throw new Error('Chord progression list store not found');
 // Only names implemented by this patch's $0-chords table.
 const roots = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const qualities = ['maj7','maj9','maj11','maj13','7','9','11','13','m','m7','m9','m11','aug','dim','sus2','sus4'];
@@ -17,12 +17,8 @@ for (let i = 0; i < 8; i++) {
 }
 // The original sequencer has sixteen steps: eight fresh chords and eight rests.
 const next = 'list store ' + chords.map(chord => chord + ' -').join(' ');
-const transport = JSON.parse(pd.command('controls')).find(c => c.path.length === 0 && c.text.startsWith('tgl '));
-const playing = transport && transport.value !== 0;
-pd.load(pd.source().replace(node.text, next));
-const updated = JSON.parse(pd.command('controls')).find(c => c.path.length === 0 && c.text.startsWith('tgl '));
-if (updated) pd.command('interact', JSON.stringify({id:updated.id,action:'value',value:playing ? 1 : 0}));
-if (playing) pd.start();
+// Update this object in place: keep the current viewport and transport clock.
+pd.command('edit-object', JSON.stringify({index, text:next}));
 pd.print('js automation: ' + next);
 `;
 const nodes = pd.current().nodes;

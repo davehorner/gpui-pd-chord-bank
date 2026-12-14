@@ -18,6 +18,8 @@ import java.io.IOException;
 public final class MainActivity extends Activity {
     private WebView web;
     private LocalAssetServer server;
+    private PdDeviceSpeech speech;
+    private PdDeviceWindow deviceWindow;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -30,6 +32,7 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(Color.WHITE);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             // Keep Android's clock, navigation controls and keyboard outside the editor.
+            if (deviceWindow != null && deviceWindow.isFullscreen()) { view.setPadding(0, 0, 0, 0); return insets.consumeSystemWindowInsets(); }
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
@@ -39,6 +42,10 @@ public final class MainActivity extends Activity {
         try {
             server = new LocalAssetServer(getAssets());
             web = new WebView(this);
+            speech = new PdDeviceSpeech(this);
+            web.addJavascriptInterface(speech, "PdDeviceSpeech");
+            deviceWindow = new PdDeviceWindow(this, root);
+            web.addJavascriptInterface(deviceWindow, "PdDeviceWindow");
             web.setBackgroundColor(Color.WHITE);
             web.getSettings().setJavaScriptEnabled(true);
             web.getSettings().setDomStorageEnabled(true);
@@ -68,9 +75,10 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (speech != null) speech.stop();
         if (web != null) {
             // Suspend foreground audio; resuming exposes Enable sound again.
-            web.evaluateJavascript("globalThis.patchAppSuspend?.()", null);
+            web.evaluateJavascript("globalThis.pd?.stopAssistant?.();globalThis.patchAppSuspend?.()", null);
             web.onPause();
         }
         super.onPause();
@@ -80,6 +88,7 @@ public final class MainActivity extends Activity {
         if (web != null) web.onResume();
     }
     @Override protected void onDestroy() {
+        if (speech != null) { speech.close(); speech = null; }
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         if (server != null) server.close();
         super.onDestroy();

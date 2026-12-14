@@ -10,13 +10,13 @@ JavaScript; the reusable host/runtime supplies GPUI and the Pd engine.
 
 ## Assistant and offline tours
 
-This app pins published gpui-pd 0.1.4 and ships its matching WASM runtime.
+This app pins published gpui-pd 0.1.5 and ships its matching WASM runtime.
 The release wizard enables `mcp-on` so the Assistant and MCP bridge are available;
 help remains disabled and GStreamer is excluded. Open Assistant from Window after
 showing the menu. Live chat needs a signed-in Codex host; Android and browser
 sessions connect through a desktop bridge. Offline assist replay does not need
-a model connection. See [gpui-pd assistant setup](https://github.com/davehorner/gpui-pd/blob/v0.1.4/docs/mcp.md)
-and [timeline playback](https://github.com/davehorner/gpui-pd/blob/v0.1.4/docs/assists.md).
+a model connection. See [gpui-pd assistant setup](https://github.com/davehorner/gpui-pd/blob/v0.1.5/docs/mcp.md)
+and [timeline playback](https://github.com/davehorner/gpui-pd/blob/v0.1.5/docs/assists.md).
 
 ## Put your patch in the folder
 
