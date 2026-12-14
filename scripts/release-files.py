@@ -101,7 +101,11 @@ def package(target):
         else:
             from platform_signing import sign_windows, sign_macos
             options['platform_signing'] = sign_windows(source, destination) if target == 'windows' else sign_macos(source, destination, mode)
-        options['native_host_commit'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=os.environ['PD_ROOT'],text=True).strip()
+        if os.environ.get('PD_LOCAL') == '1':
+            options['native_host_commit'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=os.environ['PD_ROOT'],text=True).strip()
+        else:
+            options['native_host_source'] = 'crates.io'
+            options['native_host_version'] = (ROOT / 'gpui-pd-version.txt').read_text(encoding='utf-8').strip()
     else:
         sdk = 'iphonesimulator' if target == 'ios-simulator' else 'iphoneos'
         app = ROOT / 'dist' / f'{app_slug(config)}-{config["version"]}-{target}-{choices}/Build/Products/Release-{sdk}/{config["name"]}.app'

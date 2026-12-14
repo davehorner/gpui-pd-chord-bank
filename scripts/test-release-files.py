@@ -12,6 +12,21 @@ pages=module('pages_release_test','github-pages.py')
 release=module('release_test','release-files.py')
 
 class ReleaseTests(unittest.TestCase):
+    def test_native_registry_package_does_not_require_local_checkout(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);out=root/'release-files';(root/'dist').mkdir()
+            config=dict(name='Test',version='1.2.3',id='org.example.test',media='media-none',mcp=False,help=False)
+            (root/'pd-app.json').write_text(json.dumps(config))
+            (root/'gpui-pd-version.txt').write_text('0.1.3')
+            (root/'dist/test-1.2.3-linux-x86_64-help-none-media-none-mcp-off.tar.gz').write_bytes(b'archive')
+            ident=(config,'v1.2.3','a'*40,'test')
+            with patch.object(release,'ROOT',root),patch.object(release,'OUT',out),patch.object(release,'identity',return_value=ident),patch.dict(os.environ,{},clear=True),patch.object(release.platform,'machine',return_value='x86_64'):
+                release.package('linux')
+            options=json.loads((out/'build-linux.json').read_text())['build_options']
+            self.assertEqual(options['native_host_source'],'crates.io')
+            self.assertEqual(options['native_host_version'],'0.1.3')
+            self.assertNotIn('native_host_commit',options)
+
     def test_all_target_workflow_and_signing_permissions(self):
         options=pages.validate(dict(releases='tags',release_targets=list(pages.RELEASE_TARGETS),host_ref='a'*40,android_signing='signed'))
         source=pages.render_release(options)

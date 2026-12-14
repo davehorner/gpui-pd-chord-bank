@@ -1,7 +1,7 @@
 {
   "id": "org.davehorner.pd-chord-bank",
   "name": "gpui-pd-chord-bank",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "entry": "01-chord-bank.pd",
   "exclude": [],
   "description": "Chord progression instrument",
