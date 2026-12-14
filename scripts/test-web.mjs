@@ -19,6 +19,7 @@ for(const f of manifest.files){
   e.FS.writeFile(f.path,pack.subarray(f.offset,f.offset+f.length));
 }
 wrap('libpd_add_to_search_path',null,['string'])('/pd/extra');
+for(const path of ['/pd/runtime-extensions','/pd/runtime-extensions/else','/pd/runtime-extensions/cyclone'])wrap('libpd_add_to_search_path',null,['string'])(path);
 const entry='/pd/'+manifest.examples[0].path;
 const directory=entry.slice(0,entry.lastIndexOf('/')), name=entry.slice(entry.lastIndexOf('/')+1);
 // The engine bridge opens main.pd. Keep the selected patch in its original

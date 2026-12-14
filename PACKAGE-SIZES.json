@@ -62,7 +62,7 @@
       "expanded_bytes": 16572441,
       "gzip_if_served_bytes": 6260212,
       "archive_bytes": 6263792,
-      "archive": "gpui-pd-shell-chord-bank-0.1.0-web-wasm32-help-none-media-none-mcp-on.zip",
+      "archive": "gpui-pd-chord-bank-0.1.0-web-wasm32-help-none-media-none-mcp-on.zip",
       "ui_wasm_bytes": 14903310,
       "engine_wasm_bytes": 1276274
     },
@@ -78,7 +78,7 @@
       "engine_extensions_scope": "native desktop only",
       "archive_bytes": 6295890,
       "expanded_bytes": 16589038,
-      "archive": "gpui-pd-shell-chord-bank-0.1.0-android-help-none-media-none-mcp-on-unsigned.aab"
+      "archive": "gpui-pd-chord-bank-0.1.0-android-help-none-media-none-mcp-on-unsigned.aab"
     },
     {
       "target": "android-apk",
@@ -92,7 +92,7 @@
       "engine_extensions_scope": "native desktop only",
       "archive_bytes": 16566833,
       "expanded_bytes": 16588787,
-      "archive": "gpui-pd-shell-chord-bank-0.1.0-android-help-none-media-none-mcp-on-unsigned.apk"
+      "archive": "gpui-pd-chord-bank-0.1.0-android-help-none-media-none-mcp-on-unsigned.apk"
     },
     {
       "target": "windows",
@@ -106,7 +106,7 @@
       "engine_extensions_scope": "native desktop only",
       "archive_bytes": 16430199,
       "expanded_bytes": 40429761,
-      "archive": "gpui-pd-shell-chord-bank-0.1.0-windows-amd64-help-none-media-none-mcp-on.zip"
+      "archive": "gpui-pd-chord-bank-0.1.0-windows-amd64-help-none-media-none-mcp-on.zip"
     }
   ]
 }

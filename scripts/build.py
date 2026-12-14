@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tarfile
 import zipfile
-from library import library, prepare
+from library import library, prepare, patch_directory
 from help_profiles import profile, report, PROFILES, canonical
 from build_options import load_config, suffix, MEDIA, MCP, require_web, mcp_profile, description, app_slug
 from media_bundle import configure_sdk, bundle_windows, gst_imports
@@ -68,6 +68,15 @@ def host(build=False):
     if enabled or (os.environ.get('GPUI_PD_MCP_PORT') and os.environ.get('PD_MCP_PROFILE')!='mcp-off'):features+=',mcp'
     if config['media']!='media-none':features+=',media-gstreamer'
     if profile(config)=='help-none':features+=',help-none'
+    if os.environ.get('PD_LOCAL')=='1':
+        if not (PD/'Cargo.toml').is_file():raise RuntimeError('PD_ROOT must point to the local gpui-pd checkout')
+        source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=PD).strip()+subprocess.check_output(['git','diff','HEAD','--binary'],cwd=PD)
+        identity=hashlib.sha256(source+features.encode()).hexdigest()[:16]
+        binary=PD/'target/local-shell'/identity/('gpui-pd-shell'+EXE)
+        if not binary.is_file():
+            binary.parent.mkdir(parents=True,exist_ok=True)
+            run('cargo','rustc','--locked','--no-default-features','--features',features,'--bin','gpui-pd-shell','--','-o',binary)
+        return binary
     fingerprint=hashlib.sha256(features.encode()).hexdigest()[:12]
     installation=ROOT/'.host'/version/fingerprint
     binary=installation/'bin'/('gpui-pd-shell'+EXE)
@@ -146,8 +155,12 @@ def native(output):
         for patch in paths:
             destination = resources / 'patch' / patch
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / 'patch' / patch, destination)
+            shutil.copy2(patch_directory(ROOT,config) / patch, destination)
         (resources/'build-options.json').write_text(json.dumps(description(config,profile(config)),indent=2)+'\n')
+        packaged_manifest=resources/'app/gpui-shell.json'
+        packaged=json.loads(packaged_manifest.read_text(encoding='utf-8'))
+        packaged.setdefault('capabilities',{}).setdefault('fs',{})['read']=['${pluginDir}/../patch']
+        packaged_manifest.write_text(json.dumps(packaged,indent=2)+'\n',encoding='utf-8')
         # Preserve the project's capability root (app/../patch), including companions.
         notices = resources / 'licenses'
         notices.mkdir(exist_ok=True)
@@ -174,7 +187,7 @@ def native(output):
 def refresh_web_runtime():
     site = ROOT / 'web-dist'
     require_web(load_config(ROOT))
-    run(sys.executable, PD / 'scripts/build-engine.py', '--else-keyboard',
+    run(sys.executable, PD / 'scripts/build-engine.py', '--extensions', 'all',
         '--disable-threaded-recording', '--output', site / 'web/engine')
     run('cargo', 'rustc', '--locked', '--lib', '--target', 'wasm32-unknown-unknown',
         '--release', '--no-default-features', '--features', 'ui', '--', '-C', 'link-arg=-zstack-size=8388608')
@@ -192,7 +205,7 @@ def refresh_web_runtime():
     runtime = ROOT / 'runtime'
     shutil.copytree(site / 'web/engine', runtime / 'web/engine', dirs_exist_ok=True)
     shutil.copytree(site / 'web/wasm', runtime / 'web/wasm', dirs_exist_ok=True)
-    for name in ['editor-host.js', 'help-library.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
+    for name in ['editor-host.js', 'help-library.js', 'download-status.js', 'startup.js', 'canvas-pan.js', 'mcp-bridge.js', 'help-audition.js', 'pd-worklet.js', 'music-library.js']:
         shutil.copy2(PD / 'web' / name, runtime / 'web' / name)
     shutil.copy2(PD / 'crates/pd-runtime/web/live-engine.js', runtime / 'web/live-engine.js')
     shutil.copytree(PD / 'public/licenses', runtime / 'licenses', dirs_exist_ok=True)
@@ -209,7 +222,7 @@ def snapshot_runtime():
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PD, text=True).strip()
     dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=PD, text=True).strip())
     info = dict(source='https://github.com/davehorner/gpui-pd', revision=revision,
-                working_tree_modified=dirty, published_version=(ROOT/'gpui-pd-version.txt').read_text().strip(), extensions=['vanilla', 'else/keyboard'],
+                working_tree_modified=dirty, published_version=(ROOT/'gpui-pd-version.txt').read_text().strip(), extensions=['vanilla', 'else', 'cyclone'],
                 limitations=['writesf~ recording disabled in browser'],
                 files={p.relative_to(runtime).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in sorted(runtime.rglob('*')) if p.is_file() and p.name != 'runtime.json'})
@@ -295,7 +308,9 @@ def main():
     parser.add_argument('--help-profile', default='config', help='config, default, or help-none (disable runtime help)')
     parser.add_argument('--media-profile',choices=['config',*MEDIA],default='config')
     parser.add_argument('--mcp-profile',choices=['config',*MCP],default='config')
+    parser.add_argument('--local-pd',action='store_true',help='Build and use the local PD_ROOT checkout instead of crates.io')
     args = parser.parse_args()
+    if args.local_pd:os.environ['PD_LOCAL']='1'
     if args.help_profile!='config': os.environ['PD_HELP_PROFILE']=canonical(args.help_profile)
     if args.media_profile!='config':os.environ['PD_MEDIA_PROFILE']=args.media_profile
     if args.mcp_profile!='config':os.environ['PD_MCP_PROFILE']=args.mcp_profile
@@ -323,7 +338,7 @@ def main():
         if not path.is_file(): raise RuntimeError('Start just dev or just run with mcp enabled first')
         print(path.read_text(encoding='utf-8').strip())
     elif args.command == 'prepare':
-        print(prepare())
+        config,paths=prepare();print(f'{config["name"]}: {len(paths)} source assets from {config.get("patch_dir","patch")}')
     elif args.command == 'refresh-web-runtime':
         refresh_web_runtime()
     elif args.command == 'host':

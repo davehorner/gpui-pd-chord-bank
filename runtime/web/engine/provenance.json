@@ -13,14 +13,17 @@
     "d_soundfile.c: guard failed streaming-thread startup and cleanup"
   ],
   "limitations": [
-    "writesf~ recording disabled; safe construction and cleanup in a threadless browser prototype"
+    "Streaming-file playback/recording requires a threaded engine"
   ],
   "extensions": [
     {
-      "name": "else/keyboard",
-      "source": "Classes/Source/keyboard.c",
-      "sha256": "a909a5bfcd18cf7fc3e1beff091a4bb8e5c22b2ae3758696f9df61ef57ef8b5c",
-      "license": "WTFPL"
+      "name": "else",
+      "manifest_sha256": "5f14d8a068ae8afa16fc8e8e8a30aae04d60ef656e4fc660296002ff12ba1fc3"
+    },
+    {
+      "name": "cyclone",
+      "manifest_sha256": "578ec0d99bb2a8ac5ed0be76942aa8d13ca21812ebfa2586266db0824764be68"
     }
-  ]
+  ],
+  "extension_sources": "Shared native source adapters; reviewed permissive manifests. No GStreamer."
 }

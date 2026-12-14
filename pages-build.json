@@ -3,11 +3,17 @@
   "mcp_profile": "mcp-off",
   "deployment": "artifact",
   "branch": "",
-  "releases": "off",
+  "releases": "tags",
   "release_targets": [
-    "web"
+    "web",
+    "windows",
+    "macos",
+    "linux",
+    "android",
+    "ios-simulator",
+    "ios-device"
   ],
-  "release_visibility": "draft",
+  "release_visibility": "published",
   "android_signing": "unsigned",
   "windows_signing": "unsigned",
   "macos_signing": "unsigned"

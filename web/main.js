@@ -1,37 +1,47 @@
 import {attachEditor,openEditorExample} from './editor-host.js';
 import {createHelpLibrary} from './help-library.js';
+import {waitForWorkspace,parseHelpRoute,resolveHelpExample} from './startup.js';
+import {installDownloadStatus,fetchWithProgress} from './download-status.js';
 const boot=document.getElementById('boot');
-try {
-  if(!isSecureContext)throw new Error('Use HTTPS (or localhost) for WebGPU and audio.');
-  if(!navigator.gpu)throw new Error('WebGPU is unavailable. On iPhone use Safari on iOS 26 or later.');
-  const response=await fetch('./library/manifest.json');
-  if(!response.ok)throw new Error('Patch manifest could not be loaded');
-  const manifest=await response.json(), example=manifest.examples[0];
-  document.title=example.title;
-  const url=new URL(location.href);url.searchParams.set('example',example.path.split('/').pop());history.replaceState(history.state,'',url);
-  const wasm=await import('./wasm/gpui_pd.js');await wasm.default();const release=await (await fetch(new URL('../help-release.json',import.meta.url))).json();const help=await createHelpLibrary({enabled:manifest.help_enabled!==false,release,onMetadata:metadata=>wasm.editor_command('help-metadata',JSON.stringify(metadata))});wasm.configure_library(JSON.stringify([...manifest.examples,...help.examples]),JSON.stringify(help.metadata));attachEditor(wasm,{help,mcpEnabled:manifest.mcp_enabled!==false});wasm.run();
-  const deadline=performance.now()+20000;
-  while(true){try{wasm.editor_command('chrome',JSON.stringify({menu_visible:manifest.menu_visible??false,sidebar_visible:manifest.sidebar_visible??false}));break;}catch(error){if(performance.now()>deadline)throw error;await new Promise(r=>setTimeout(r,30));}}
-  await openEditorExample(example.id);
-  if(manifest.onload_source){wasm.editor_command('javascript',JSON.stringify({source:manifest.onload_source,run:true}));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
-  // A hidden sidebar does not remove the margin saved in Pd coordinates.
-  // Pan the viewport to the content, preserving the original patch positions.
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  wasm.editor_command('canvas-view','home');
-  // Keep GPU drawing and layout active behind the loading surface until the
-  // home offset has actually been painted, rather than exposing each boot stage.
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  document.body.classList.add('ready');
+installDownloadStatus();
+try{
+  if(!isSecureContext)throw Error('Use HTTPS or localhost for WebGPU and audio.');
+  if(!navigator.gpu)throw Error('WebGPU is unavailable in this browser.');
+  const route=parseHelpRoute(location.href);
+  const manifest=await (await fetch('./library/manifest.json')).json();
+  document.title=manifest.window_title??manifest.examples[0].title;
+  const wasm=await import('./wasm/gpui_pd.js');
+  await wasm.default({module_or_path:fetchWithProgress(new URL('./wasm/gpui_pd_bg.wasm',import.meta.url),{label:'Downloading editor'})});
+  const release=await(await fetch(new URL('../help-release.json',import.meta.url))).json();
+  const help=await createHelpLibrary({enabled:manifest.help_enabled!==false,release,onMetadata:metadata=>wasm.editor_command('help-metadata',JSON.stringify(metadata))});
+  wasm.configure_library(JSON.stringify([...manifest.examples,...help.examples]),JSON.stringify(help.metadata));
+  attachEditor(wasm,{help,mcpEnabled:manifest.mcp_enabled!==false});wasm.run();await waitForWorkspace(wasm);
+  wasm.editor_command('chrome',JSON.stringify({menu_visible:manifest.menu_visible??false,sidebar_visible:manifest.sidebar_visible??false}));
+  const all=JSON.parse(wasm.mcp_editor_command('editor','examples',''));
+  const find=value=>{
+    const exact=all.find(e=>e.id===value||e.path===value||e.path==='app/'+value);if(exact)return exact;
+    const matches=all.filter(e=>e.path.split('/').at(-1)===value);
+    if(matches.length!==1)throw Error(matches.length?'Use a complete patch path or catalog ID for this name.':'Unknown patch: '+value);
+    return matches[0];
+  };
+  if(route.catalog||route.help){
+    wasm.editor_command('help',JSON.stringify({action:'filter',...route.filters}));
+    wasm.editor_command('help',JSON.stringify({action:'duration',seconds:route.duration}));
+    if(route.play){
+      const id=route.help?resolveHelpExample(help.examples,route.help).id:route.example?find(route.example).id:undefined;
+      wasm.editor_command('help',JSON.stringify({action:'play',id}));
+      if(route.paused)wasm.editor_command('help',JSON.stringify({action:'pause'}));
+    }else if(route.help)await openEditorExample(resolveHelpExample(help.examples,route.help).id);
+    else wasm.editor_command('help',JSON.stringify({action:'catalog'}));
+  }else{
+    const example=route.example?find(route.example):manifest.examples[0];
+    await openEditorExample(example.id);
+    if(example.id==='patch-app/main'&&manifest.onload_source)wasm.editor_command('javascript',JSON.stringify({source:manifest.onload_source,run:true}));
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    wasm.editor_command('canvas-view',manifest.canvas_view??'home');
+  }
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  document.body.classList.add('ready');boot?.remove();
   globalThis.patchApp={wasm,command:(name,arg='')=>wasm.editor_command(name,arg)};
-  boot.remove();
-  let needsAudioGesture=true;
-  // Unlock audio in the same real gesture that operates the patch control.
-  window.addEventListener('pointerdown',event=>{
-    if(!needsAudioGesture || (event.pointerType==='mouse' && event.button!==0))return;
-    const rect=document.querySelector('canvas').getBoundingClientRect();
-    if(!wasm.editor_control_hit(event.clientX-rect.left,event.clientY-rect.top))return;
-    needsAudioGesture=false;
-    pd.start();
-  },{capture:true});
-  globalThis.patchAppSuspend=()=>{pd.stop();needsAudioGesture=true;};
-}catch(error){document.body.classList.add('failed');boot.textContent=`Patch app failed: ${error.stack??error}`;}
+  globalThis.patchAppSuspend=()=>pd.stop();
+}catch(error){document.body.classList.add('failed');boot.textContent='Patch app failed: '+(error.message??error);console.error(error);}

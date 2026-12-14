@@ -28,7 +28,7 @@ def require_web(c):
     if c['media']!='media-none':raise RuntimeError('GStreamer is native desktop only; use --media-profile media-none for WASM/Android/iPhone')
 
 def description(c,help_profile):
-    return dict(schema_version=1,help_profile=help_profile,media_profile=c['media'],mcp_profile=mcp_profile(c),engine_extensions=c.get('engine_extensions',['else']),engine_extensions_scope='native desktop only')
+    return dict(schema_version=1,help_profile=help_profile,media_profile=c['media'],mcp_profile=mcp_profile(c),engine_extensions=c.get('engine_extensions',['else']),engine_extensions_scope='native features; web engine capabilities are recorded in runtime/runtime.json')
 
 
 def app_slug(config):

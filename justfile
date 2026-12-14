@@ -117,3 +117,13 @@ size-audit target="web":
 # Build without help downloads or embedded help data. Default target is WASM.
 help-none target="web":
     {{python}} scripts/build.py {{target}} --help-profile help-none
+
+# Develop against the current local PD_ROOT checkout.
+run-local:
+    {{python}} scripts/build.py run --local-pd
+
+dev-local:
+    {{python}} scripts/build.py dev --local-pd
+
+host-local:
+    {{python}} scripts/build.py host --local-pd

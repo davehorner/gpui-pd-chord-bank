@@ -43,3 +43,10 @@ app/help.generated.js
 # Published native shell installations and Cargo build cache.
 /.host/
 /target/
+
+
+/web-dist/
+
+/dist/
+
+app/patches.generated.js

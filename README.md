@@ -1,4 +1,4 @@
-# gpui-pd-shell-chord-bank
+# gpui-pd-chord-bank
 
 A small JavaScript shell around gpui-pd. Put a patch and its companion files in
 `patch/`, choose its entry file in `pd-app.json`, and use `just` to run, package,
@@ -217,3 +217,7 @@ Data patch files on Discord in `#share-your-work`:
 
 - [01-chord-bank.pd](patch/01-chord-bank.pd) — the chord-bank patch.
 - [pad.pd](patch/pad.pd) — its companion synth voice.
+
+## Configurable local shell app
+
+See [local development and patch_dir configuration](LOCAL-DEVELOPMENT.md).

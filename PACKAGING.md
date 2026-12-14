@@ -179,3 +179,5 @@ extended names, SHA-256 inventories and verified Sigstore signature bundles.
 The wizard offers Windows Authenticode, macOS Developer ID signing with optional
 notarization, and Android keystore signing. iOS remains OS-unsigned.
 See [release setup and signing](RELEASES.md).
+
+For alternate layouts, set `patch_dir` in `pd-app.json` (default `patch`); see [local development](LOCAL-DEVELOPMENT.md). Use `just run-local` or `./run.ps1 -Local` for the current gpui-pd checkout.

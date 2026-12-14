@@ -15,6 +15,26 @@ spec.loader.exec_module(pages)
 
 
 class TemplateTests(unittest.TestCase):
+    def test_configurable_patch_dir_and_catalog(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'Examples/Part.One/Nested').mkdir(parents=True);(root/'app').mkdir()
+            original=b'#N canvas 0 0 100 100 12;\n'
+            (root/'Examples/Part.One/Nested/lesson.pd').write_bytes(original)
+            (root/'Examples/voice.pd').write_bytes(original)
+            (root/'Examples/sample.wav').write_bytes(b'RIFFsample')
+            config=dict(id='org.example.tutorial',name='Tutorial',version='0.1.0',patch_dir='Examples',entry='Part.One/Nested/lesson.pd',catalog_all_patches=True,companion_aliases={'Part.One/Nested/sample.mp3':'sample.wav'})
+            (root/'pd-app.json').write_text(json.dumps(config));(root/'app/gpui-shell.json').write_text('{}')
+            _,paths,manifest,data=library(root);self.assertEqual(len(manifest['examples']),2)
+            self.assertEqual(manifest['examples'][0]['path'],'app/Part.One/Nested/lesson.pd')
+            self.assertEqual(manifest['examples'][0]['category'],'Tutorial / Part.One / Nested')
+            alias=next(f for f in manifest['files'] if f['path'].endswith('sample.mp3'))
+            self.assertEqual(data[alias['offset']:alias['offset']+alias['length']],b'RIFFsample')
+            prepare(root);shell=json.loads((root/'app/gpui-shell.json').read_text())
+            self.assertEqual(shell['capabilities']['fs']['read'],['${pluginDir}/../Examples'])
+            self.assertEqual((root/'Examples/Part.One/Nested/lesson.pd').read_bytes(),original)
+            config['patch_dir']=str(root/'Examples');(root/'pd-app.json').write_text(json.dumps(config));self.assertEqual(len(library(root)[2]['examples']),2)
+
+
     def test_mcp_options_validate_local_startup(self):
         self.assertEqual(mcp_options({"mcp": True}), (True, 0))
         self.assertEqual(mcp_options({"mcp": {"enabled": True, "port": 8765}}), (True, 8765))
@@ -113,7 +133,7 @@ class TemplateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)
             for folder in ('runtime/web/engine','runtime/web/wasm','runtime/extra','runtime/licenses','web'):(root/folder).mkdir(parents=True,exist_ok=True)
-            for filename in ('web/engine/pd-engine.wasm','web/wasm/gpui_pd_bg.wasm','extra/rev3~.pd'):(root/'runtime'/filename).write_bytes(b'fixture')
+            for filename in ('web/engine/pd-engine.wasm','web/engine/pd-engine.js','web/pd-worklet.js','web/wasm/gpui_pd_bg.wasm','extra/rev3~.pd'):(root/'runtime'/filename).write_bytes(b'fixture')
             (root/'runtime/help-release.json').write_text('{}')
             (root/'runtime/runtime.json').write_text('{"files":{},"extensions":[]}')
             (root/'web/index.html').write_text('<title>{{APP_NAME}}</title><div>Loading {{APP_NAME}}...</div>')

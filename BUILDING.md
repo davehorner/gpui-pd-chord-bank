@@ -39,3 +39,5 @@ Use `just package TARGET HELP MEDIA MCP`, for example
 `just package web help-none media-none mcp-off`. Vanilla, ELSE and Cyclone help
 are independent; GStreamer and MCP have separate options. See the size matrix
 and configuration examples in [PACKAGING.md](PACKAGING.md).
+
+For alternate layouts, set `patch_dir` in `pd-app.json` (default `patch`); see [local development](LOCAL-DEVELOPMENT.md). Use `just run-local` or `./run.ps1 -Local` for the current gpui-pd checkout.
