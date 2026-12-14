@@ -13,7 +13,7 @@
     "d_soundfile.c: guard failed streaming-thread startup and cleanup"
   ],
   "limitations": [
-    "Streaming-file playback/recording requires a threaded engine"
+    "writesf~ recording disabled; safe construction and cleanup in a threadless browser prototype"
   ],
   "extensions": [
     {

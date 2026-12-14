@@ -1,5 +1,5 @@
 import {AuditionAudio} from './help-audition.js';
-import createEngine from './engine/pd-engine.js?v=10fbaf648434cd81';
+import createEngine from './engine/pd-engine.js';
 import {LiveEngine} from './live-engine.js';
 
 // All Pd state belongs to this worklet. UI messages are handled between audio callbacks.

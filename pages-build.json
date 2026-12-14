@@ -1,6 +1,6 @@
 {
   "help_profile": "help-none",
-  "mcp_profile": "mcp-off",
+  "mcp_profile": "mcp-on",
   "deployment": "automatic",
   "branch": "",
   "releases": "tags",

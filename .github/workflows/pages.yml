@@ -30,7 +30,7 @@ jobs:
           python scripts/test-release-files.py
           python scripts/test-platform-signing.py
       - name: Package patch folder and test the real Pd WASM engine
-        run: python scripts/build.py web --help-profile help-none --media-profile media-none --mcp-profile mcp-off
+        run: python scripts/build.py web --help-profile help-none --media-profile media-none --mcp-profile mcp-on
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web-dist

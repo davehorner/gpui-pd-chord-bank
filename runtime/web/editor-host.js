@@ -256,6 +256,13 @@ globalThis.pdHost={
     if(command==='view-refresh'){post({type:'view',id:Number(argument),refresh:true});return;}
     if(command==='view'){post({type:'view',id:Number(argument)});return;}
     if(command==='message'){const m=JSON.parse(argument);try{send(m.receiver,m.selector,m.values);}catch(e){log(e.message);}return;}
+    if(command==='assist-save'){
+      queueMicrotask(()=>{const url=URL.createObjectURL(new Blob([argument],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='tour.assist.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});return;
+    }
+    if(command==='assist-open'){
+      const input=document.createElement('input');input.type='file';input.accept='.json';
+      input.onchange=async()=>{try{if(input.files[0])wasm.editor_command('assist',JSON.stringify({action:'load',recording:JSON.parse(await input.files[0].text())}));}catch(e){log(`Open assist failed: ${e.message??e}`);}};input.click();return;
+    }
     if(command==='save'){
       queueMicrotask(()=>{const url=URL.createObjectURL(new Blob([argument],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download=wasm.editor_command('title','');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});return;
     }
@@ -294,6 +301,8 @@ export function attachEditor(api,{libraries=[],embedded=[],help=null,mcpEnabled=
   globalThis.pd=Object.freeze({command,
     sidebar:options=>JSON.parse(command('sidebar',options===undefined?'':JSON.stringify(typeof options==='boolean'?{visible:options}:options))),
     status:()=>JSON.parse(command('status')),
+    sourceLine:line=>JSON.parse(command('source-line',line===undefined?'state':String(line))),
+    assist:options=>JSON.parse(command('assist',options===undefined?'':JSON.stringify(options))),
     speech:options=>JSON.parse(command('speech',options===undefined?'':JSON.stringify(options))), stopAssistant:()=>command('assistant-stop'),
     reference:options=>JSON.parse(command('agent-reference',options===undefined?'':JSON.stringify(options))),
     fit:()=>JSON.parse(command('canvas-view','fit')), unfit:()=>JSON.parse(command('canvas-view','unfit')), canvasView:()=>JSON.parse(command('canvas-view','')),

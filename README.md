@@ -8,6 +8,16 @@ The desktop app embeds the Pd editor with its menu and sidebar hidden. The web
 and iPhone apps use the same editor compiled to WASM. Your application code is
 JavaScript; the reusable host/runtime supplies GPUI and the Pd engine.
 
+## Assistant and offline tours
+
+This app pins published gpui-pd 0.1.4 and ships its matching WASM runtime.
+The release wizard enables `mcp-on` so the Assistant and MCP bridge are available;
+help remains disabled and GStreamer is excluded. Open Assistant from Window after
+showing the menu. Live chat needs a signed-in Codex host; Android and browser
+sessions connect through a desktop bridge. Offline assist replay does not need
+a model connection. See [gpui-pd assistant setup](https://github.com/davehorner/gpui-pd/blob/v0.1.4/docs/mcp.md)
+and [timeline playback](https://github.com/davehorner/gpui-pd/blob/v0.1.4/docs/assists.md).
+
 ## Put your patch in the folder
 
 ```text

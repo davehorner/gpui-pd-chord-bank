@@ -25,7 +25,7 @@ jobs:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
       PD_HELP_PROFILE: help-none
       PD_MEDIA_PROFILE: media-none
-      PD_MCP_PROFILE: mcp-off
+      PD_MCP_PROFILE: mcp-on
     steps:
       - uses: actions/checkout@v6
         with:
