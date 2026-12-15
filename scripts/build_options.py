@@ -4,6 +4,8 @@ MEDIA = ('media-none','media-gstreamer-system','media-gstreamer-bundled')
 MCP = ('mcp-off','mcp-on')
 def load_config(root):
     c=json.loads((root/'pd-app.json').read_text(encoding='utf-8'))
+    for key in ('fullwindow','fullwindow_controls','fullscreen_controls','document_header_visible'):
+        if key in c and type(c[key]) is not bool:raise RuntimeError(key+' must be boolean')
     media=os.environ.get('PD_MEDIA_PROFILE',c.get('media','media-none'))
     if media not in MEDIA:raise RuntimeError('Unknown media profile: '+str(media))
     c['media']=media

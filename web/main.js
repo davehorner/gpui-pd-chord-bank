@@ -17,6 +17,8 @@ try{
   wasm.configure_library(JSON.stringify([...manifest.examples,...help.examples]),JSON.stringify(help.metadata));
   attachEditor(wasm,{help,mcpEnabled:manifest.mcp_enabled!==false});wasm.run();await waitForWorkspace(wasm);
   wasm.editor_command('chrome',JSON.stringify({menu_visible:manifest.menu_visible??false,sidebar_visible:manifest.sidebar_visible??false}));
+  wasm.editor_command('chrome',JSON.stringify({fullwindow:manifest.fullwindow??false,fullwindow_controls:manifest.fullwindow_controls??true,fullscreen_controls:manifest.fullscreen_controls??false,document_header_visible:manifest.document_header_visible??true}));
+  wasm.editor_command('assist',JSON.stringify({action:'configure',assists:manifest.assists??[]}));
   const all=JSON.parse(wasm.mcp_editor_command('editor','examples',''));
   const find=value=>{
     const exact=all.find(e=>e.id===value||e.path===value||e.path==='app/'+value);if(exact)return exact;

@@ -10,13 +10,13 @@ JavaScript; the reusable host/runtime supplies GPUI and the Pd engine.
 
 ## Assistant and offline tours
 
-This app pins published gpui-pd 0.1.5 and ships its matching WASM runtime.
+This app pins published gpui-pd 0.1.7 and ships its matching WASM runtime.
 The release wizard enables `mcp-on` so the Assistant and MCP bridge are available;
 help remains disabled and GStreamer is excluded. Open Assistant from Window after
 showing the menu. Live chat needs a signed-in Codex host; Android and browser
 sessions connect through a desktop bridge. Offline assist replay does not need
-a model connection. See [gpui-pd assistant setup](https://github.com/davehorner/gpui-pd/blob/v0.1.5/docs/mcp.md)
-and [timeline playback](https://github.com/davehorner/gpui-pd/blob/v0.1.5/docs/assists.md).
+a model connection. See [gpui-pd assistant setup](https://github.com/davehorner/gpui-pd/blob/v0.1.7/docs/mcp.md)
+and [timeline playback](https://github.com/davehorner/gpui-pd/blob/v0.1.7/docs/assists.md).
 
 ## Put your patch in the folder
 
@@ -231,3 +231,27 @@ Data patch files on Discord in `#share-your-work`:
 ## Configurable local shell app
 
 See [local development and patch_dir configuration](LOCAL-DEVELOPMENT.md).
+
+Window startup is configured once in `pd-app.json`: `fullwindow: true`,
+`fullwindow_controls: true`, and `document_header_visible: false`. Native
+desktop starts without a title bar and shows floating window controls. Dragging
+any control moves the window; clicking still minimizes, maximizes/restores or
+closes. Browser/mobile builds omit desktop OS controls.
+
+## Bundled offline tours
+
+List replay assets in `pd-app.json`; paths are relative to `patch_dir`:
+
+```json
+"assists": [
+  {"id": "full-tour", "title": "Full tour", "file": "chord-bank-tour.assist.json"}
+]
+```
+
+The bundled chord-bank tour covers all 131 objects and both internal subpatches.
+The workspace shows Play Full tour, Pause, Resume and Stop controls even with
+MCP disabled. Replay uses device narration, the virtual pointer, selections,
+yellow group highlights and source references without a model or sign-in.
+Playback starts on a user click; it does not auto-start audio at page load.
+The assist adds approximately 11.3 MB of uncompressed patch assets. The MP4 and
+private recording logs are not shipped.

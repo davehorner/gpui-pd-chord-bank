@@ -1,7 +1,7 @@
 {
   "id": "org.davehorner.pd-chord-bank",
   "name": "gpui-pd-chord-bank",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "entry": "01-chord-bank.pd",
   "exclude": [],
   "description": "Chord progression instrument",
@@ -11,12 +11,22 @@
   },
   "menu_visible": false,
   "sidebar_visible": false,
-  "canvas_view": "home",
+  "canvas_view": "reset",
   "onload": "chord-automation.js",
   "help": true,
   "engine_extensions": [
     "else"
   ],
   "media": "media-none",
-  "patch_dir": "patch"
+  "patch_dir": "patch",
+  "fullwindow": true,
+  "fullwindow_controls": true,
+  "document_header_visible": false,
+  "assists": [
+    {
+      "id": "full-tour",
+      "title": "Full tour",
+      "file": "chord-bank-tour.assist.json"
+    }
+  ]
 }

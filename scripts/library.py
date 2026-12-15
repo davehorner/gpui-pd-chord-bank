@@ -46,6 +46,19 @@ def library(root=ROOT):
         nested=name.rsplit('/',1)[0].replace('/',' / ') if '/' in name else ''
         examples.append(dict(id='patch-app/main' if name==entry else 'patch-app/'+name,title=Path(name).name if config.get('catalog_all_patches') else config['name'],category=config.get('catalog_title',config['name'])+(' / '+nested if nested else ''),path='app/'+name,description=config.get('description',''),startup=[]))
     manifest=dict(window_title=config['name'],menu_visible=config.get('menu_visible',False),sidebar_visible=config.get('sidebar_visible',False),canvas_view=config.get('canvas_view','home'),files=files,examples=examples,help_profile=profile(config),help_enabled=profile(config)!='help-none',mcp_enabled=mcp_profile(config)=='mcp-on')
+    for key,default in [('fullwindow',False),('fullwindow_controls',True),('fullscreen_controls',False),('document_header_visible',True)]:manifest[key]=config.get(key,default)
+    assists=config.get('assists',[])
+    if not isinstance(assists,list):raise RuntimeError('assists must be an array')
+    ids=set()
+    for assist in assists:
+        if not isinstance(assist,dict) or set(assist)!={'id','title','file'}:raise RuntimeError('Each assist needs id, title and file')
+        if not isinstance(assist['id'],str) or not assist['id'] or assist['id'] in ids:raise RuntimeError('Assist IDs must be unique nonempty strings')
+        ids.add(assist['id'])
+        if not isinstance(assist['title'],str) or not assist['title'].strip():raise RuntimeError('Assist title must not be empty')
+        if assist['file'] not in paths:raise RuntimeError('Assist file must be an included asset inside patch_dir')
+        recording=json.loads((folder/assist['file']).read_text(encoding='utf-8-sig'))
+        if recording.get('format')!='gpui-pd-assist' or recording.get('version')!=1:raise RuntimeError('Unsupported assist recording')
+    manifest['assists']=assists
     if config.get('onload'):
         if config['onload'] not in paths:raise RuntimeError('onload must name a file inside patch_dir')
         manifest['onload_source']=(folder/config['onload']).read_text(encoding='utf-8')

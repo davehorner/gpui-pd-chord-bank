@@ -71,6 +71,10 @@ def host(build=False):
     if os.environ.get('PD_LOCAL')=='1':
         if not (PD/'Cargo.toml').is_file():raise RuntimeError('PD_ROOT must point to the local gpui-pd checkout')
         source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=PD).strip()+subprocess.check_output(['git','diff','HEAD','--binary'],cwd=PD)
+        # Include new modules and local dependency patches in the development cache key.
+        for name in sorted(subprocess.check_output(['git','ls-files','--others','--exclude-standard','--','src','third_party','build.rs','Cargo.toml'],cwd=PD,text=True).splitlines()):
+            path=PD/name
+            if path.is_file():source+=name.encode()+path.read_bytes()
         identity=hashlib.sha256(source+features.encode()).hexdigest()[:16]
         binary=PD/'target/local-shell'/identity/('gpui-pd-shell'+EXE)
         if not binary.is_file():

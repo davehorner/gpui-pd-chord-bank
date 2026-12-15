@@ -1,6 +1,6 @@
 import { View, div } from 'gpui-kit';
 import { v_flex } from 'gpui-base';
-import { TitleBar, PdWorkspace } from 'gpui-component';
+import { TitleBar, PdTitleBar, PdWorkspace } from 'gpui-component';
 import { mountLibrary, dispatch, startMcp } from 'gpui-pd';
 import { patchLibrary } from './library.js';
 import { config } from './patches.generated.js';
@@ -29,7 +29,7 @@ export default class PatchApp extends View {
   }
   render() {
     return v_flex().size_full()
-      .child(TitleBar.new().child(div().text_size(13).child(config.name)))
+      .child(this.ready ? PdTitleBar('patch-app', config.name) : config.fullwindow ? div() : TitleBar.new().child(div().text_size(13).child(config.name)))
       .child(div().flex_1().min_h_0().child(this.ready
         ? PdWorkspace('patch-app').size_full() : div().p(16).child(this.status)));
   }

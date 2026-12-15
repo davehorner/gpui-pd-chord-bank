@@ -35,6 +35,22 @@ class TemplateTests(unittest.TestCase):
             config['patch_dir']=str(root/'Examples');(root/'pd-app.json').write_text(json.dumps(config));self.assertEqual(len(library(root)[2]['examples']),2)
 
 
+    def test_assists_are_embedded_and_available_without_mcp(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'patch').mkdir()
+            (root/'patch/main.pd').write_text('#N canvas 0 0 100 100 12;')
+            recording=json.dumps({'format':'gpui-pd-assist','version':1,'events':[]}).encode()
+            (root/'patch/tour.assist.json').write_bytes(recording)
+            config=dict(id='org.example.app',name='App',entry='main.pd',mcp=False,assists=[dict(id='tour',title='Full tour',file='tour.assist.json')])
+            (root/'pd-app.json').write_text(json.dumps(config))
+            _,_,manifest,data=library(root)
+            self.assertFalse(manifest['mcp_enabled'])
+            self.assertEqual(manifest['assists'],config['assists'])
+            asset=next(f for f in manifest['files'] if f['path'].endswith('tour.assist.json'))
+            self.assertEqual(data[asset['offset']:asset['offset']+asset['length']],recording)
+            config['exclude']=['*.assist.json'];(root/'pd-app.json').write_text(json.dumps(config))
+            with self.assertRaisesRegex(RuntimeError,'Assist file'):library(root)
+
     def test_mcp_options_validate_local_startup(self):
         self.assertEqual(mcp_options({"mcp": True}), (True, 0))
         self.assertEqual(mcp_options({"mcp": {"enabled": True, "port": 8765}}), (True, 8765))
